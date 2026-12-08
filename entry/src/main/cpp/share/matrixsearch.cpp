@@ -794,7 +794,8 @@ size_t MatrixSearch::choose(size_t cand_id) {
     matrix_[spl_start_[fixed_hzs_]].mtrx_nd_fixed = mtrx_nd_pool_ +
         matrix_[spl_start_[fixed_hzs_]].mtrx_nd_pos;
     for (size_t pos = fixed_lmas_; pos < lma_id_num_; pos++) {
-      fixed_lmas_no1_[pos] = 1;
+      // 恢复 AOSP 语义：候选 0 整句也视为“首选”，允许整句学习进用户词典
+      fixed_lmas_no1_[pos] = 0;
     }
     fixed_lmas_ = lma_id_num_;
     lpi_total_ = 0;  // Clean all other candidates.

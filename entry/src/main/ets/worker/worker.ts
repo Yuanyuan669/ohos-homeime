@@ -1,5 +1,6 @@
 import worker from '@ohos.worker';
 import { DecodingInfo, ImeState } from '../model/DecodingInfo';
+import { PinYinService } from '../model/PinYinService';
 import {
     PinyinMessage,
     PinyinInitMessage,
@@ -117,6 +118,12 @@ function chooseAndUpdate(candId: number) {
         } else {
             console.info(TAG + 'resetCandidates ');
             decInfo.resetCandidates();
+        }
+        if (candId >= 0) {
+            try {
+                PinYinService.pinYinService.imFlushCache();
+            } catch (e) {
+            }
         }
     } else {
         console.info(TAG + 'getComposingStr null ');

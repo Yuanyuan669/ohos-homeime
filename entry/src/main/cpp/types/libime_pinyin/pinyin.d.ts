@@ -13,6 +13,8 @@ clear_fixed_this_step: boolean) => number;
 
 export const nativeImResetSearch: () => void;
 
+export const nativeImFlushCache: () => void;
+
 export const nativeImAddLetter: (ch: number) => number;
 
 export const nativeImGetPyStr: (decoded: boolean) => string;

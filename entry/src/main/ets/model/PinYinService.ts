@@ -28,7 +28,7 @@ export class PinYinService {
     }
 
     public setFilePath(filePath: string) {
-        this.mUsr_dict_file = filePath + "usr_dict.dat"
+        this.mUsr_dict_file = filePath.endsWith('/') ? filePath + "usr_dict.dat" : filePath + "/usr_dict.dat"
     }
 
     public initPinyinEngine() {
@@ -49,6 +49,10 @@ export class PinYinService {
 
     public imResetSearch() {
         pinyinNapi.nativeImResetSearch();
+    }
+
+    public imFlushCache() {
+        pinyinNapi.nativeImFlushCache();
     }
 
     public imSearch(pyBuf: string, pyLen: number): number {
