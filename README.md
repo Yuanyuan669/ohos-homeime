@@ -4,13 +4,13 @@
 
 | 项目 | 值 |
 | :--- | :--- |
-| 应用包名（bundleName） | `com.jason.mujieinput` |
-| 工程名 / 版本 | `mujieinput` / `1.0.0`（versionCode `1000000`） |
+| 应用包名（bundleName） | `com.local.homeime`（本仓适配 LHT16 的构建包名；上游为 `com.jason.mujieinput`） |
+| 工程名 / 版本 | `homeime` / `0.1.0`（versionCode `1000000`） |
 | 应用显示名 | 沐界输入法（`AppScope` 的 `app_name`） |
 | 开发语言 | ArkTS / ArkUI（前端）、C++（拼音引擎，NAPI 暴露） |
-| 运行平台 | HarmonyOS（Stage 模型），设备类型 `default`、`tablet` |
+| 运行平台 | OpenHarmony 4.1.7.5 / API 11（LHT16），Stage 模型 |
 | 开源协议 | Apache License 2.0（根目录 [LICENSE](LICENSE) 为全文） |
-| 仓库地址 | https://github.com/jansin/OpenHarmony-MuJie-InputMethod |
+| 仓库地址 | https://github.com/Yuanyuan669/ohos-homeime（fork 自 https://github.com/jansin/OpenHarmony-MuJie-InputMethod） |
 
 ---
 
@@ -18,7 +18,7 @@
 
 沐界输入法是 OpenHarmony / HarmonyOS 平台的第三方输入法应用，通过系统输入法扩展能力（`InputMethodExtensionAbility`，类型 `inputMethod`）接管软键盘，向任意输入框插入文字。拼音解码不依赖云端：**AOSP 拼音引擎 `pinyinime` 的 C++ 源码内置在工程中**，经 NAPI 编译为 `libime_pinyin`，由独立 Worker 线程解码并生成候选。
 
-目标平台（`build-profile.json5`）：`runtimeOS: HarmonyOS`；`targetSdkVersion: 6.0.0(20)`、`compatibleSdkVersion: 5.0.0(12)`；`apiType: "stageMode"`；`caseSensitiveCheck` 与 `useNormalizedOHMUrl` 均为 `true`；**没有** `compileSdkVersion` 字段。
+目标平台（本仓 `build-profile.json5`）：`runtimeOS: OpenHarmony`；`compileSdkVersion` / `compatibleSdkVersion: 11`；`apiType: "stageMode"`；`signingConfigs` 为空，签名由 `scripts/sign.sh` 完成（见 5.3）。上游 jansin 工程为 HarmonyOS `6.0.0(20)` / `5.0.0(12)`。
 
 ---
 
@@ -37,7 +37,7 @@
 
 `pages/Index.ets` 按 `menuType` 分发：`0` 英文 26 键、`1` 数字、`2` 符号、`3` 中文拼音 26 键（默认）、`4` Emoji；布局数据在 `model/KeyboardKeyData.ets`。
 
-> **关于 9 键**：代码保留 `isNineKey` / `isNineKeyBack` 状态与分支，但 `KeySetView.ets` 启动时强制 `isNineKey = false`，设置项显示「当前仅保留 26 键布局」。当前版本**没有可用的 9 键布局**。
+> **关于 9 键**：已实现，设置面板提供「切换 26 键 / 九键（多击拼音）」开关（写入 `preferences('homeime')`，重启保留）。九键含字母按压反馈、左上角数字、标点键循环 `，。？`、长按 `1` 进入符号键盘（DEVLOG 2026-11-18）。
 
 ### 2.4 候选词与编辑
 
@@ -52,12 +52,12 @@
 
 - 顶部工具栏笑脸图标进入面板（`menuType = 4`）；**9 个分类 + 「最近使用」**（见 `model/EmojiData.ts`）。面板为 8 列 × 4 行 `Grid`；点击表情**直接上屏**（不经拼音组合）；含删除键与返回键。
 - 「最近使用」保留 40 条（`RECENT_LIMIT = 40`）、自动去重，并记忆上次停留的分类。
-- **存储方式**：最近使用与当前分类只存放在 `AppStorage`（键 `emojiRecentJson`、`emojiActiveCategory`），即**进程内状态，未落盘持久化，应用重启后不保留**。
+- **存储方式**：最近使用与当前分类持久化在 `preferences('homeime')`（键 `emojiRecentJson`、`emojiActiveCategory`），同时镜像到 `AppStorage`；应用重启后保留。
 
 ### 2.7 主题与外观设置
 
 - 主题支持**浅色 / 深色 / 跟随系统**三态循环；配色集中在 `common/FcitxTheme.ets`。「跟随系统」经 `ConfigurationConstant.ColorMode` 读取宿主色彩模式，由 1.2 s 定时器同步（切换最多约 1.2 s 延迟）。
-- 支持**键盘透明度**滑杆（0.1–1.0）；设置面板 `KeySetView.ets` 含基础设置（当前仅 26 键）与外观设置（主题模式、透明度）。
+- 支持**键盘透明度**滑杆（0.1–1.0）；设置面板 `KeySetView.ets` 含基础设置（26 键 / 九键切换）与外观设置（主题模式、透明度、空格滑动灵敏度）。
 
 ### 2.8 首次使用引导页
 
@@ -120,7 +120,7 @@ OpenHarmony-MuJie-InputMethod/
 ### 5.1 环境要求
 
 - **操作系统**：Windows（现有签名配置为 Windows 绝对路径），其他平台需重新配置签名。
-- **DevEco Studio / SDK**：需支持 HarmonyOS `5.0.0(12)`（最低，`compatibleSdkVersion`）与 `6.0.0(20)`（`targetSdkVersion`，具体 DevEco 版本号**待补充**）；CMake ≥ 3.4.1 + NDK（随 HarmonyOS SDK 提供）；hvigor `modelVersion: 5.0.0`。
+- **DevEco Studio / SDK**：本仓按 **OpenHarmony 4.1 SDK（API 11）** 构建，工具链路径由 `scripts/env.sh` / `scripts/common.sh` 解析（默认 `D:\ohos-tools`，可用 `OHOS_SDK_HOME` 覆盖）；CMake ≥ 3.4.1 + NDK（随 SDK 提供）；hvigor `modelVersion: 5.0.0`。上游工程要求 HarmonyOS `5.0.0(12)` / `6.0.0(20)`。
 - **Node.js / ohpm**：工程未声明版本约束（无 `engines` 字段，**待补充**），用 DevEco Studio 自带即可。
 
 > **仓库中不含 `hvigorw` / `hvigorw.bat` 包装脚本**（`hvigor/` 下仅有 `hvigor-config.json5`）：命令行构建需自行补充包装脚本，日常开发建议直接用 DevEco Studio 的构建菜单。
@@ -128,25 +128,25 @@ OpenHarmony-MuJie-InputMethod/
 ### 5.2 获取并打开工程
 
 ```bash
-git clone https://github.com/jansin/OpenHarmony-MuJie-InputMethod.git
+git clone https://github.com/Yuanyuan669/ohos-homeime.git
 ```
 
 DevEco Studio → **Open** → 选择含 `build-profile.json5` 的工程根目录 → 等 **Sync** 完成（ohpm 按 `oh-package.json5` / `oh-package-lock.json5` 拉取依赖）。
 
-### 5.3 签名配置（**必须替换**）
+### 5.3 签名配置
 
-`build-profile.json5` 的 `signingConfigs[0].material` **曾硬编码原作者机器的绝对路径与口令**（下文已脱敏为 `%USERPROFILE%`）：
+本仓 `build-profile.json5` 的 `signingConfigs` 为**空数组**，签名材料不入库，由脚本完成：
 
-```json5
-"certpath": "%USERPROFILE%\\.ohos\\config\\default_MuJieInputMethod_....cer",
-"storeFile": "%USERPROFILE%\\.ohos\\config\\default_MuJieInputMethod_....p12",
-"keyPassword": "0000001A...",
-"storePassword": "0000001A..."
+```bash
+bash scripts/make-signing-material.sh   # 首次生成签名材料（自签 test-CA）
+bash scripts/build.sh                   # hvigor 构建 unsigned HAP
+bash scripts/sign.sh                    # hap-sign-tool 签名
+bash scripts/deploy.sh                  # hdc 安装（可选）
 ```
 
-这些路径在你机器上不存在，**直接构建会签名失败**。请在 DevEco Studio 的 **File → Project Structure → Signing Configs** 勾选 **Automatically generate signature**（需登录华为开发者账号），或手动填写自己的 `.p12` / `.cer` / `.p7b` 与口令；保存后该段会被重写。
+脚本通过 `$OHOS_SDK_HOME` 定位 `hap-sign-tool.jar` 与 JDK，签名材料默认放 `signing/`（已在 `.gitignore` 排除）。上游 README 的 DevEco "Automatically generate signature" 方式仅作参考。
 
-> **安全提示**：口令与密钥库路径**不应提交到公开仓库**；建议将 `signingConfigs` 抽出为本地配置后再提交，并**轮换已泄露的调试密钥**。
+> **安全提示**：口令与密钥库路径**不应提交到公开仓库**；本仓已按此约定处理。
 
 ### 5.4 构建与安装
 
@@ -182,18 +182,18 @@ hdc install -r entry/build/default/outputs/default/entry-default-signed.hap   # 
 - **启用与切换**：见 5.5；日常可在任意输入框长按空格键 / 点击输入法切换图标，或经引导页「第二步」打开系统输入法面板。
 - **中文拼音**：默认即中文拼音模式（`aboutToAppear` 重置 `isChinese = true`、`menuType = 3`）；点字母键输入拼音，候选区显示候选词，点击上屏；点候选区右侧「下一组」（`app.media.next`）展开浏览并翻页；垃圾桶图标单击删一字、**长按连续删除**。
 - **键盘切换**：`中/英`、`英/中` 切换中英文；`?123` 进数字键盘，`#@￥` 切数字/符号组，`=\<` 进符号键盘，`ABC` / `PY` 返回字母键盘，`back` 返回上一层。
-- **Emoji 与设置**：笑脸图标进入 Emoji 面板，顶部依次是分类图标（9 类 + 最近使用）、删除、返回；剪贴板/星形图标或语言区「设置」键打开设置面板，可看键盘布局（「26键」）、循环切换主题模式、拖动滑杆调整透明度（10%–100%）；下拉箭头调用 `hideKeyboardSelf()` 收起键盘。
+- **Emoji 与设置**：笑脸图标进入 Emoji 面板，顶部依次是分类图标（9 类 + 最近使用）、删除、返回；工具栏「编辑」进入编辑态（方向键/选区/全选/复制/剪切/粘贴/删除），「设置」打开设置面板，可切换 26 键/九键、循环切换主题、调整透明度（10%–100%）与空格滑动灵敏度（8–36vp）；下拉箭头调用 `hideKeyboardSelf()` 收起键盘。
 
 ---
 
 ## 七、配置说明
 
-- **`AppScope/app.json5`**：`bundleName: com.jason.mujieinput`、`versionCode: 1000000`、`versionName: "1.0.0"`、`icon: $media:icon_input_logo`、`label: $string:app_name`；`vendor` 仍是模板默认值 `example`（建议改为实际厂商）。
-- **`build-profile.json5`**：`signingConfigs` **必须替换**（见 5.3）；`products[0]` 名为 `default`（`targetSdkVersion: 6.0.0(20)`、`compatibleSdkVersion: 5.0.0(12)`、`runtimeOS: HarmonyOS`）；`buildModeSet: [debug, release]`；`strictMode` 两项均 `true`；`modules` 仅 `entry`。
+- **`AppScope/app.json5`**：`bundleName: com.local.homeime`、`versionCode: 1000000`、`versionName: "0.1.0"`、`icon: $media:icon_input_logo`、`label: $string:app_name`；`vendor: local`。
+- **`build-profile.json5`**：`signingConfigs` 为空（脚本签名，见 5.3）；`products[0]` 名为 `default`（`compileSdkVersion: 11`、`compatibleSdkVersion: 11`、`runtimeOS: OpenHarmony`）；`buildModeSet: [debug, release]`；`strictMode` 两项均 `true`；`modules` 仅 `entry`。
 - **`entry/src/main/module.json5`**：`mainElement: EntryAbility`，`deviceTypes: ["default", "tablet"]`；`EntryAbility` 是唯一 UIAbility（带 `entity.system.home`，故有桌面图标），启动页由 `onWindowStageCreate` 决定，当前为 `pages/ImeTestPage`；`ServiceExtAbility` 是唯一扩展能力（`type: "inputMethod"`、`exported: true`）。
 - **权限与页面路由**：`module.json5` **未声明任何 `requestPermissions`**，全工程检索不到 `ohos.permission.*`，写入输入框完全依赖输入法框架的 `InputClient`（`insertText` / `deleteForward`）；`main_pages.json` 注册 `pages/Index`、`pages/PrivatePreview`、`pages/ImeTestPage`。
 - **`entry/build-profile.json5`**：`externalNativeOptions.path` 指向 `cpp/CMakeLists.txt`；`sourceOption.workers` 登记 `worker/worker.ts`（不登记则 Worker 无法打包）；release 下混淆 `enable: false` 且剥离 native 调试符号；`targets: [default, ohosTest]`。
-- **运行期 `AppStorage` 键**：`isChinese`、`themeMode`、`systemDarkMode`、`isKeySet`、`isMoreText`、`pinyin`、`inputStyle`、`emojiRecentJson` / `emojiActiveCategory`（Emoji 最近使用与分类，仅内存）。
+- **运行期 `AppStorage` 键**：`isChinese`、`themeMode`、`systemDarkMode`、`isKeySet`、`isEditMode`、`isNineKey`、`cursorStep`、`isMoreText`、`pinyin`、`inputStyle`、`emojiRecentJson` / `emojiActiveCategory`（Emoji 最近使用与分类，已持久化到 `preferences('homeime')`）。
 - **备份**：`backup_config.json` 为 `{ "allowToBackupRestore": true }`，允许应用数据参与系统备份 / 恢复。
 - **资源**：运行时词典 `rawfile/dict_pinyin.dat`（约 1.0 MB，经 `resourceManager.getRawFd()` 交给原生引擎），用户词典为 `filesDir` 下的 `usr_dict.dat`，引擎源数据为 `cpp/data/rawdict_utf16_65105_freq.txt` 与 `valid_utf16.txt`。
 - **Emoji 数据**：主用内联的 `model/EmojiData.ts`，`rawfile/emoji_compact.json` 为同源文件（许可问题见第八章）。

@@ -1,4 +1,4 @@
-import { KeyStyle } from '../common/styleConfiguration'
+import { KeyStyle } from '../common/StyleConfiguration'
 import { FcitxTheme } from '../common/FcitxTheme'
 
 //下拉按钮

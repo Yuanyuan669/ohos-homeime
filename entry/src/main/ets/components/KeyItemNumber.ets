@@ -1,5 +1,5 @@
-import { keySourceListType} from '../model/keyboardKeyData'
-import { KeyStyle } from '../common/styleConfiguration'
+import { keySourceListType} from '../model/KeyboardKeyData'
+import { KeyStyle } from '../common/StyleConfiguration'
 import { InputHandler } from '../model/KeyboardController'
 import { FcitxTheme } from '../common/FcitxTheme'
 

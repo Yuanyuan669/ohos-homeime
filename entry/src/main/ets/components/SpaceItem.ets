@@ -1,4 +1,4 @@
-import { KeyStyle } from '../common/styleConfiguration'
+import { KeyStyle } from '../common/StyleConfiguration'
 import { InputHandler } from '../model/KeyboardController'
 import { FcitxTheme } from '../common/FcitxTheme'
 import inputMethodEngine from '@ohos.inputMethodEngine'
@@ -10,10 +10,10 @@ export struct SpaceItem {
   private spaceWith?: Resource = undefined
   @StorageLink("isChinese") isChinese: boolean = true
   @StorageLink("themeMode") themeMode: string = 'light'
+  @StorageLink("cursorStep") cursorStep: number = 18
   private startX: number = 0
   private lastX: number = 0
   private moved: boolean = false
-  private readonly CURSOR_STEP: number = 18
 
   private onSpaceTouch(event: TouchEvent): void {
     if (event.touches.length === 0) {
@@ -25,11 +25,11 @@ export struct SpaceItem {
       this.lastX = x
       this.moved = false
     } else if (event.type === TouchType.Move) {
-      if (Math.abs(x - this.startX) > this.CURSOR_STEP) {
+      if (Math.abs(x - this.startX) > this.cursorStep) {
         this.moved = true
       }
       const dx = x - this.lastX
-      if (Math.abs(dx) >= this.CURSOR_STEP) {
+      if (Math.abs(dx) >= this.cursorStep) {
         InputHandler.getInstance().moveCursor(dx > 0 ?
           inputMethodEngine.Direction.CURSOR_RIGHT : inputMethodEngine.Direction.CURSOR_LEFT)
         this.lastX = x

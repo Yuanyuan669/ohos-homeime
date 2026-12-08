@@ -1,7 +1,9 @@
-import { KeyStyle } from '../common/styleConfiguration'
+import { KeyStyle } from '../common/StyleConfiguration'
 import { FcitxTheme } from '../common/FcitxTheme'
 import { InputHandler } from '../model/KeyboardController'
 import { EMOJI_CATEGORY_ORDER, EMOJI_COMPACT_DATA } from '../model/EmojiData'
+import common from '@ohos.app.ability.common'
+import preferences from '@ohos.data.preferences'
 
 @Component
 export struct EmojiMenu {
@@ -20,23 +22,45 @@ export struct EmojiMenu {
   private emojiScroller: Scroller = new Scroller()
 
   aboutToAppear(): void {
-    const raw = AppStorage.get<string>(EmojiMenu.RECENT_STORAGE_KEY) ?? ''
+    const raw = this.loadPref(EmojiMenu.RECENT_STORAGE_KEY,
+      AppStorage.get<string>(EmojiMenu.RECENT_STORAGE_KEY) ?? '')
     if (raw.length <= 0) {
       this.recentList = []
-      return
-    }
-    try {
-      const parsed = JSON.parse(raw) as string[]
-      this.recentList = Array.isArray(parsed) ? parsed : []
-    } catch (_) {
-      this.recentList = []
+    } else {
+      try {
+        const parsed = JSON.parse(raw) as string[]
+        this.recentList = Array.isArray(parsed) ? parsed : []
+      } catch (_) {
+        this.recentList = []
+      }
     }
 
-    const savedCategory = AppStorage.get<string>(EmojiMenu.ACTIVE_CATEGORY_KEY) ?? EmojiMenu.RECENT_CATEGORY
+    const savedCategory = this.loadPref(EmojiMenu.ACTIVE_CATEGORY_KEY,
+      AppStorage.get<string>(EmojiMenu.ACTIVE_CATEGORY_KEY) ?? EmojiMenu.RECENT_CATEGORY)
     if (this.allCategories().includes(savedCategory)) {
       this.activeCategory = savedCategory
     } else {
       this.activeCategory = EmojiMenu.RECENT_CATEGORY
+    }
+  }
+
+  private loadPref(key: string, def: string): string {
+    try {
+      const ctx = getContext(this) as common.UIAbilityContext
+      const prefs = preferences.getPreferencesSync(ctx, { name: 'homeime' })
+      return prefs.getSync(key, def) as string
+    } catch (_) {
+      return def
+    }
+  }
+
+  private savePref(key: string, value: string): void {
+    try {
+      const ctx = getContext(this) as common.UIAbilityContext
+      const prefs = preferences.getPreferencesSync(ctx, { name: 'homeime' })
+      prefs.putSync(key, value)
+      prefs.flush()
+    } catch (_) {
     }
   }
 
@@ -104,12 +128,15 @@ export struct EmojiMenu {
   private rememberEmoji(emoji: string): void {
     const next = [emoji, ...this.recentList.filter((item: string) => item !== emoji)]
     this.recentList = next.slice(0, EmojiMenu.RECENT_LIMIT)
-    AppStorage.setOrCreate(EmojiMenu.RECENT_STORAGE_KEY, JSON.stringify(this.recentList))
+    const raw = JSON.stringify(this.recentList)
+    AppStorage.setOrCreate(EmojiMenu.RECENT_STORAGE_KEY, raw)
+    this.savePref(EmojiMenu.RECENT_STORAGE_KEY, raw)
   }
 
   private changeCategory(name: string): void {
     this.activeCategory = name
     AppStorage.setOrCreate(EmojiMenu.ACTIVE_CATEGORY_KEY, name)
+    this.savePref(EmojiMenu.ACTIVE_CATEGORY_KEY, name)
   }
 
   private deleteOne(): void {

@@ -1,10 +1,10 @@
-﻿import { sourceListType } from '../model/keyboardKeyData'
+import { sourceListType } from '../model/KeyboardKeyData'
 import { DeleteItem } from './DeleteItem'
 import { keyItemGray } from './KeyItemGray'
 import { keyItem } from './KeyItem'
 import { SpaceItem } from './SpaceItem'
 import { ReturnItem } from './ReturnItem'
-import { KeyStyle } from '../common/styleConfiguration'
+import { KeyStyle } from '../common/StyleConfiguration'
 import { FcitxTheme } from '../common/FcitxTheme'
 
 //符号键盘

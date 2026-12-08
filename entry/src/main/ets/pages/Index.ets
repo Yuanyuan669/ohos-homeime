@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) 2022 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  */
 // import { keySourceListData, numberSourceListData, symbolSourceListData, keySourceListType, sourceListType,
 //   keyNineChinaType, keyNineChinaData, chineseSourceListData
-// } from '../model/keyboardKeyData'
+// } from '../model/KeyboardKeyData'
 
 
 // import { keySourceListData, numberSourceListData, symbolSourceListData, keySourceListType, sourceListType,
@@ -29,6 +29,7 @@ import { ChineseKeyMenu } from '../components/ChineseKeyMenu'
 import { NineKeyMenu } from '../components/NineKeyMenu'
 import { PinYinView } from '../components/PinYinView'
 import { KeySetView } from '../components/KeySetView'
+import { EditMenu } from '../components/EditMenu'
 import { EmojiMenu } from '../components/EmojiMenu'
 
 import deviceInfo from '@ohos.deviceInfo'
@@ -63,6 +64,8 @@ struct Index {
   @StorageLink('isChinese') isChinese: boolean =  true
   @StorageLink('isNineKey') isNineKey: boolean =  false
   @StorageLink("isKeySet") isKeySet: boolean = false
+  @StorageLink('isEditMode') isEditMode: boolean = false
+  @StorageLink('cursorStep') cursorStep: number = 18
   @StorageLink('isLandscape') @Watch('change') isLandscape: boolean = false
   @StorageLink('isRkDevice') isRkDevice: boolean = false;
   @StorageLink('themeMode') themeMode: string = 'light'
@@ -79,11 +82,16 @@ struct Index {
     AppStorage.setOrCreate('systemDarkMode', AppStorage.get<boolean>('systemDarkMode') ?? false)
     AppStorage.setOrCreate('isNineKey', AppStorage.get<boolean>('isNineKey') ?? false)
     AppStorage.setOrCreate('isNineKeyBack', AppStorage.get<boolean>('isNineKeyBack') ?? false)
+    AppStorage.setOrCreate('isEditMode', false)
+    this.isEditMode = false
     try {
       const prefsCtx = getContext(this) as common.UIAbilityContext
       const prefs = preferences.getPreferencesSync(prefsCtx, { name: 'homeime' })
       const nine = prefs.getSync('isNineKey', false) as boolean
       AppStorage.setOrCreate('isNineKey', nine)
+      const step = prefs.getSync('cursorStep', 18) as number
+      this.cursorStep = step
+      AppStorage.setOrCreate('cursorStep', step)
     } catch (e) {
     }
     this.syncSystemDarkMode()
@@ -155,7 +163,7 @@ struct Index {
       Row() {
       }
       .width('100%')
-      .height(this.isKeySet || this.isMoreText ? 0 : Math.max(0, (this.isWide ? 296 : 272) - this.contentHeight()))
+      .height((this.isKeySet || this.isEditMode || this.isMoreText) ? 0 : Math.max(0, (this.isWide ? 296 : 272) - this.contentHeight()))
       .onClick(() => {
         InputHandler.getInstance().hideKeyboardSelf()
       })
@@ -164,6 +172,8 @@ struct Index {
         Column() {
           if (this.isKeySet === true) {
             KeySetView({ inputStyle: $inputStyle })
+          } else if (this.isEditMode === true) {
+            EditMenu({ inputStyle: $inputStyle })
           } else if (this.menuType === 4) {
             EmojiMenu({ menuType: $menuType, inputStyle: $inputStyle })
           } else {
@@ -196,12 +206,12 @@ struct Index {
           }
         }
         .width(this.isWide ? ((this.isNineKey && this.menuType === 3) ? 520 : 640) : this.rootWidth)
-        .height(this.isKeySet || this.isMoreText ? '100%' : this.contentHeight())
+        .height((this.isKeySet || this.isEditMode || this.isMoreText) ? '100%' : this.contentHeight())
         .alignItems(HorizontalAlign.Start)
         .padding({ left: 8, right: 8 })
       }
       .width('100%')
-      .height(this.isKeySet || this.isMoreText ? '100%' : (this.isWide ? 296 : 272))
+      .height((this.isKeySet || this.isEditMode || this.isMoreText) ? '100%' : (this.isWide ? 296 : 272))
       .alignItems(HorizontalAlign.Center)
       .backgroundColor(FcitxTheme.panelBg(this.themeMode))
       .justifyContent(FlexAlign.End)

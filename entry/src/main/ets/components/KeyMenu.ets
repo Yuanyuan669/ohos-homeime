@@ -1,4 +1,4 @@
-﻿import { keySourceListType} from '../model/keyboardKeyData'
+import { keySourceListType} from '../model/KeyboardKeyData'
 import { keyItemNumber } from './KeyItemNumber'
 import { DeleteItem } from './DeleteItem'
 import { keyItemGray } from './KeyItemGray'
@@ -6,7 +6,7 @@ import { keyItem } from './KeyItem'
 import { SpaceItem } from './SpaceItem'
 import { ChangeItem } from './ChangeItem'
 import { ReturnItem } from './ReturnItem'
-import { KeyStyle } from '../common/styleConfiguration'
+import { KeyStyle } from '../common/StyleConfiguration'
 import { FcitxTheme } from '../common/FcitxTheme'
 
 //key键盘

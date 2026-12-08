@@ -1,4 +1,4 @@
-import { KeyStyle } from '../common/styleConfiguration'
+import { KeyStyle } from '../common/StyleConfiguration'
 import { InputHandler } from '../model/KeyboardController'
 import { FcitxTheme } from '../common/FcitxTheme'
 

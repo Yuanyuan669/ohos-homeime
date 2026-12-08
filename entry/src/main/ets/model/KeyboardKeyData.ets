@@ -255,7 +255,7 @@ export let numberSourceListData: sourceListType[] = [
 
 export let symbolSourceListData: sourceListType[] = [
   {
-    content: '~'
+    content: '、'
   },
   {
     content: '`'
@@ -267,10 +267,10 @@ export let symbolSourceListData: sourceListType[] = [
     content: '\u2022'
   },
   {
-    content: '\u221A'
+    content: '；'
   },
   {
-    content: '\u03A0'
+    content: '：'
   },
   {
     content: '\u00F7'
@@ -282,7 +282,7 @@ export let symbolSourceListData: sourceListType[] = [
     content: String.fromCharCode(182)
   },
   {
-    content: '\u2206'
+    content: '？'
   },
   {
     content: String.fromCharCode(163)
@@ -294,7 +294,7 @@ export let symbolSourceListData: sourceListType[] = [
     content: String.fromCharCode(165)
   },
   {
-    content: String.fromCharCode(162)
+    content: '！'
   },
   {
     content: String.fromCharCode(94)
@@ -324,10 +324,10 @@ export let symbolSourceListData: sourceListType[] = [
     content: String.fromCharCode(174)
   },
   {
-    content: '\u2122'
+    content: '…'
   },
   {
-    content: '\u2105'
+    content: '—'
   },
   {
     content: '['

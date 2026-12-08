@@ -1,5 +1,56 @@
 # 沐界输入法开发记录
 
+## 2026-12-08 优化方向总表（持续推进）
+
+> 来源标注：D=README/DEVLOG 既有待办；C=本次核对代码/配置新增。状态：待办 / 进行中 / 待设备验证 / 受阻。
+
+
+### 实施记录（2026-12-08）
+- 编辑态：新增 `components/EditMenu.ets`；`PinYinView` 工具栏加「编辑」；`Index` 增加 `isEditMode` 分支与全高布局。使用 API 11 已提供的 `moveCursor` / `selectByMovement` / `selectByRange` / `sendExtendAction`。
+- 空格滑动灵敏度：`SpaceItem` 读取 `cursorStep`（默认 18）；`KeySetView` 增加 8–36vp 滑杆并持久化。
+- 符号页：`symbolSourceListData` 用 、；：？！…— 替换 ~ √ ∏ ∆ ℅ ¢ ™。
+- Emoji 持久化：`EmojiMenu` 读写 `preferences('homeime')`。
+- 大小写统一：17 个 `.ets` 导入改为 `StyleConfiguration` / `KeyboardKeyData`。
+- README 同步：包名 `com.local.homeime`/0.1.0、OpenHarmony API 11、九键、编辑态、持久化、签名脚本。
+- 构建：`bash scripts/build.sh` 通过（ArkTS 编译 3.6s，BUILD SUCCESSFUL；NAPI 校验告警为既有项）。
+- 实机验证（LHT16，2026-12-08 22:39）：签名安装成功；切到 homeime 后输入 `nihao` → 候选「你好/你/拟/尼/呢…」，点「你好」成功插入浏览器地址栏；「编辑」面板全部控件正常渲染；设置面板滚动后可见「空格滑动灵敏度 18vp」滑杆。
+- 设置面板补充 `Scroll`：新增第二根滑杆后内容超出键盘面板高度，底部被裁切，实测修复。
+- 注意：`hdc install -r` 重装 HAP 后默认输入法会重置为 Kika，需在引导页第二步重新切换（既有行为，非回归）。
+- 仍待设备验证：用户词典学习链路、候选 200 压测、导航栏避让日志；英文联想待定词源方案；词典/Emoji 许可待决策。预上屏受 API 11 限制。
+
+### P0 合规与文档（发布前硬门槛）
+| 项 | 来源 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| 词典三件套许可核实（rawdict_utf16、valid_utf16、dict_pinyin.dat） | D | 待办 | README 第八章标注未核实，发布前必须确认再分发条件 |
+| Emoji 数据许可（来源 OpenBoard，GPL-3.0） | D | 受阻 | 需确认许可/补署名，或替换为可再分发数据源，待决策 |
+| README 与本地工程同步 | C | 已完成（2026-12-08） | 已更新包名/版本、SDK 11、9 键、Emoji 持久化、设置项、签名脚本、vendor 与 AppStorage 键 |
+
+### P1 编辑能力（对照 kika，未实施）
+| 项 | 来源 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| 预上屏（preedit） | D | 受阻 | 设备 API 11（OpenHarmony 4.1 d.ts）中 `setPreviewText`/`finishTextPreview` 0 命中，需 API 12+；`KeyboardController` 内相关代码是上游样例注释，当前设备无法启用 |
+| 编辑态方向键 + 选区 | D | 已完成（2026-12-08） | 新增 `components/EditMenu.ets` 与工具栏「编辑」入口：四向移动、选左/选右、行首/行尾、全选/复制/剪切/粘贴、删除/空格 |
+
+### P2 输入质量
+| 项 | 来源 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| 用户词典学习链路实测 | C | 待设备验证 | `PinYinService.ts` 已接 `usr_dict.dat`；选词自动学习、重启保留无实测记录 |
+| 英文联想/候选 | D | 待办 | 当前英文直接上屏；需先定词源（内置词表或引擎扩展）与候选 UI 方案 |
+| 候选 200 上限压测 | C | 待设备验证 | `DecodingInfo.MAX_PAGE_SIZE_DISPLAY = 200`，九键/长拼音下测候选刷新耗时 |
+
+### P3 交互细节
+| 项 | 来源 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| 符号页常用中文符号前置（、；：？！…—） | D | 已完成（2026-12-08） | 7 个常用中文符号替换低频符号（~ √ ∏ ∆ ℅ ¢ ™），保持 28 个总数与三行布局 |
+| 空格滑动灵敏度设置项 | D | 已完成（2026-12-08） | 设置面板新增 8–36vp 滑杆，写入 `preferences('homeime')` 的 `cursorStep`；`SpaceItem` 改为读取该值 |
+| Emoji 最近使用/分类持久化 | D | 已完成（2026-12-08） | 写入 `preferences('homeime')`（`emojiRecentJson`/`emojiActiveCategory`），启动优先读取，AppStorage 继续镜像 |
+
+### P4 工程质量
+| 项 | 来源 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| `styleConfiguration` 导入大小写统一 | D | 已完成（2026-12-08） | 17 个文件统一为 `StyleConfiguration` / `KeyboardKeyData`，全仓无小写导入 |
+| 导航栏避让日志核对 | D | 待设备验证 | `resolveScreenBottom()` 已兜底，需目标机日志确认后关闭 |
+
 ## 2026-11-24 候选长句核实 + 词典重建工具链
 
 ### 结论：中文候选长句引擎层已支持，待办过期

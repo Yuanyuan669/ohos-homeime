@@ -1,4 +1,4 @@
-﻿import { KeyStyle } from '../common/styleConfiguration'
+import { KeyStyle } from '../common/StyleConfiguration'
 import { FcitxTheme } from '../common/FcitxTheme'
 import { InputHandler } from '../model/KeyboardController'
 
@@ -38,6 +38,19 @@ export struct PinYinView {
 
       Row() {
         Row() {
+          Text('编辑')
+            .fontSize(12)
+            .fontColor(FcitxTheme.textSecondary(this.themeMode))
+        }
+        .width(40)
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
+        .onClick(() => {
+          AppStorage.setOrCreate('isEditMode', true)
+        })
+
+        Row() {
           Text('设置')
             .fontSize(12)
             .fontColor(FcitxTheme.textSecondary(this.themeMode))
@@ -64,7 +77,7 @@ export struct PinYinView {
           this.menuType = 4
         })
       }
-      .width(80)
+      .width(120)
       .height('100%')
       .justifyContent(FlexAlign.Start)
       .alignItems(VerticalAlign.Center)

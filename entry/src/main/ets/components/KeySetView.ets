@@ -1,4 +1,4 @@
-import { KeyStyle } from '../common/styleConfiguration'
+import { KeyStyle } from '../common/StyleConfiguration'
 import { FcitxTheme } from '../common/FcitxTheme'
 import common from '@ohos.app.ability.common'
 import preferences from '@ohos.data.preferences'
@@ -9,11 +9,19 @@ export struct KeySetView {
   @Link inputStyle: KeyStyle
   @StorageLink("isNineKey") isNineKey: boolean = false
   @StorageLink("themeMode") themeMode: string = 'light'
+  @StorageLink("cursorStep") cursorStep: number = 18
   @State keyboardOpacity: number = 1.0
 
   aboutToAppear() {
     this.keyboardOpacity = this.inputStyle.buttonOpacity
     AppStorage.setOrCreate('isNineKey', AppStorage.get<boolean>('isNineKey') ?? false)
+    try {
+      const prefsCtx = getContext(this) as common.UIAbilityContext
+      const prefs = preferences.getPreferencesSync(prefsCtx, { name: 'homeime' })
+      this.cursorStep = prefs.getSync('cursorStep', 18) as number
+      AppStorage.setOrCreate('cursorStep', this.cursorStep)
+    } catch (e) {
+    }
   }
 
   private statusText(enabled: boolean): string {
@@ -79,7 +87,8 @@ export struct KeySetView {
   }
 
   build() {
-    Column({ space: 10 }) {
+    Scroll() {
+      Column({ space: 10 }) {
       Row() {
           Text('设置')
             .fontSize(16)
@@ -190,15 +199,44 @@ export struct KeySetView {
           .padding({ left: 12, right: 12, top: 10, bottom: 10 })
           .backgroundColor(FcitxTheme.toolbarBg(this.themeMode))
           .borderRadius(10)
+
+          Column({ space: 6 }) {
+            this.settingRow('空格滑动灵敏度', '滑动空格移动光标的步长', `${this.cursorStep}vp`, false)
+            Slider({
+              value: this.cursorStep,
+              min: 8,
+              max: 36,
+              step: 4
+            })
+              .width('94%')
+              .onChange((value: number) => {
+                this.cursorStep = Math.round(value)
+                AppStorage.setOrCreate('cursorStep', this.cursorStep)
+                try {
+                  const prefsCtx = getContext(this) as common.UIAbilityContext
+                  const prefs = preferences.getPreferencesSync(prefsCtx, { name: 'homeime' })
+                  prefs.putSync('cursorStep', this.cursorStep)
+                  prefs.flush()
+                } catch (e) {
+                }
+              })
+          }
+          .width('100%')
+          .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+          .backgroundColor(FcitxTheme.toolbarBg(this.themeMode))
+          .borderRadius(10)
         }
         .width('100%')
         .padding({ left: 8, right: 8, top: 8, bottom: 8 })
         .backgroundColor(FcitxTheme.panelBg(this.themeMode))
         .borderRadius(12)
       }
-    .padding({ left: 10, right: 10, top: 8, bottom: 18 })
-    .backgroundColor(FcitxTheme.panelBg(this.themeMode))
+      .width('100%')
+      .padding({ left: 10, right: 10, top: 8, bottom: 18 })
+    }
     .width('100%')
     .height('100%')
+    .scrollBar(BarState.Off)
+    .backgroundColor(FcitxTheme.panelBg(this.themeMode))
   }
 }
