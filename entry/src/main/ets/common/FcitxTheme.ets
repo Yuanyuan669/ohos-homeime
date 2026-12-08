@@ -86,11 +86,11 @@ export class FcitxTheme {
   }
 
   static panelBg(mode?: string): string {
-    return FcitxTheme.isDark(mode) ? '#2B2F36' : '#D5D9E0'
+    return FcitxTheme.isDark(mode) ? '#23262C' : '#EDEFF3'
   }
 
   static toolbarBg(mode?: string): string {
-    return FcitxTheme.isDark(mode) ? '#2B2F36' : '#D5D9E0'
+    return FcitxTheme.isDark(mode) ? '#282C33' : '#F7F8FA'
   }
 
   static textPrimary(mode?: string): string {
@@ -110,11 +110,11 @@ export class FcitxTheme {
   }
 
   static functionKeyBg(mode?: string): string {
-    return FcitxTheme.isDark(mode) ? '#5A6272' : '#C6CCD6'
+    return FcitxTheme.isDark(mode) ? '#3F4552' : '#DDE2EA'
   }
 
   static functionKeyPressed(mode?: string): string {
-    return FcitxTheme.isDark(mode) ? '#6A7385' : '#B4BCC8'
+    return FcitxTheme.isDark(mode) ? '#4B5260' : '#CED4DE'
   }
 
   static shadowColor(mode?: string, elevated: boolean = false): string {

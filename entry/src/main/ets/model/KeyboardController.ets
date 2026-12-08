@@ -498,6 +498,11 @@ class KeyboardController {
   private navBarHeight: number = 0
   private isNavBarVisible: boolean = false
   private offScreenY: number = 5000
+  private panelWidth: number = 0
+  private density: number = 2.5
+  private screenBottomPx: number = 0
+  private panelContentVp: number = 286
+  private cardVp: number = 0
 
   constructor() {
     this.mContext = undefined;
@@ -520,6 +525,40 @@ class KeyboardController {
         this.inputHandle.addLog('hidePanel err ' + JSON.stringify(err));
       });
     }
+  }
+
+  private applyGeometry(): void {
+    if (!this.panel || this.panelWidth <= 0 || this.screenBottomPx <= 0) {
+      return;
+    }
+    const height = Math.round((this.panelContentVp + this.cardVp) * this.density);
+    const y = Math.max(this.screenBottomPx - height, 0);
+    this.barPosition = y;
+    this.offScreenY = this.screenBottomPx + 60;
+    this.panel.resize(this.panelWidth, height).then(() => {
+      if (this.panel) {
+        this.panel.moveTo(0, y).catch((err: BusinessError) => {
+          this.inputHandle.addLog('panel moveTo err ' + JSON.stringify(err));
+        });
+      }
+    }).catch((err: BusinessError) => {
+      this.inputHandle.addLog('panel resize err ' + JSON.stringify(err));
+    });
+  }
+
+  // 面板高度 = 内容高度（vp）+ 候选卡片高度（vp），键盘底边保持不动
+  public setPanelContentHeight(contentVp: number, cardVp: number): void {
+    if (contentVp === this.panelContentVp && cardVp === this.cardVp) {
+      return;
+    }
+    this.panelContentVp = contentVp;
+    this.cardVp = cardVp;
+    this.applyGeometry();
+  }
+
+  public setCandidateCardVisible(show: boolean): void {
+    this.cardVp = show ? 120 : 0;
+    this.applyGeometry();
   }
 
   public onCreate(context: InputMethodExtensionContext): void {
@@ -576,9 +615,12 @@ class KeyboardController {
     }
 
     /**-------------固定为内容高度，避免横屏/竖屏留白与底排键被推出屏幕------------------**/
-    let keyHeight = isLandscape ? 740 : 680;
+    this.density = dis.densityPixels > 0 ? dis.densityPixels : 2.5
+    this.panelWidth = dWidth
     let screenH = await this.resolveScreenBottom(dHeight, isLandscape)
-    this.inputHandle.addLog(`screenBottom=${screenH} displayH=${dHeight}`);
+    this.screenBottomPx = screenH
+    let keyHeight = Math.round((this.panelContentVp + this.cardVp) * this.density)
+    this.inputHandle.addLog(`screenBottom=${screenH} displayH=${dHeight} panelH=${keyHeight}`);
     this.barPosition = screenH - keyHeight
     this.offScreenY = screenH + 60
     if (this.barPosition < 0) {
@@ -702,14 +744,18 @@ class KeyboardController {
       navigationBar_height = 0;
       keyHeightRate = KEYBOARD_HEIGHT_RATE_BIG;
     }
-    let keyHeight = isLandscape ? 740 : 680;
+    this.density = dis.densityPixels > 0 ? dis.densityPixels : 2.5
+    this.panelWidth = dWidth
     let screenH = await this.resolveScreenBottom(dHeight, isLandscape);
-    this.inputHandle.addLog(`resize screenBottom=${screenH} displayH=${dHeight}`);
+    this.screenBottomPx = screenH
+    let keyHeight = Math.round((this.panelContentVp + this.cardVp) * this.density);
+    this.inputHandle.addLog(`resize screenBottom=${screenH} displayH=${dHeight} panelH=${keyHeight}`);
     let barPosition = screenH - keyHeight;
     this.offScreenY = screenH + 60;
     if (barPosition < 0) {
       barPosition = 0;
     }
+    this.barPosition = barPosition
     let inputStyle = StyleConfiguration.getInputStyle(isLandscape, isRkDevice, deviceInfo.deviceType);
     AppStorage.setOrCreate('inputStyle', inputStyle);
     if (this.panel) {

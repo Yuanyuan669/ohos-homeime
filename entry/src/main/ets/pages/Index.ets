@@ -31,13 +31,14 @@ import { PinYinView } from '../components/PinYinView'
 import { KeySetView } from '../components/KeySetView'
 import { EditMenu } from '../components/EditMenu'
 import { EmojiMenu } from '../components/EmojiMenu'
+import { CandidateCard } from '../components/CandidateCard'
 
 import deviceInfo from '@ohos.deviceInfo'
 import common from '@ohos.app.ability.common';
 import preferences from '@ohos.data.preferences';
 import { BusinessError } from '@ohos.base'
 import ConfigurationConstant from '@ohos.app.ability.ConfigurationConstant'
-import { InputHandler } from '../model/KeyboardController'
+import { InputHandler, keyboardController } from '../model/KeyboardController'
 import { KeyStyle, StyleConfiguration } from '../common/StyleConfiguration'
 import { FcitxTheme } from '../common/FcitxTheme'
 import {
@@ -57,14 +58,14 @@ struct Index {
   private keyList: keySourceListType[]= keySourceListData
   private numberList: sourceListType[]= numberSourceListData
   private symbolList: sourceListType[]= symbolSourceListData
-  @State menuType: number= 3
-  @StorageLink("pinyin") pinyin: string = ""
+  @State @Watch('onPanelFlagsChanged') menuType: number= 3
+  @StorageLink("pinyin") @Watch('onPinyinChanged') pinyin: string = ""
 
-  @StorageLink("isMoreText") isMoreText: boolean = false
+  @StorageLink("isMoreText") @Watch('onMoreTextChanged') isMoreText: boolean = false
   @StorageLink('isChinese') isChinese: boolean =  true
   @StorageLink('isNineKey') isNineKey: boolean =  false
-  @StorageLink("isKeySet") isKeySet: boolean = false
-  @StorageLink('isEditMode') isEditMode: boolean = false
+  @StorageLink("isKeySet") @Watch('onPanelFlagsChanged') isKeySet: boolean = false
+  @StorageLink('isEditMode') @Watch('onPanelFlagsChanged') isEditMode: boolean = false
   @StorageLink('cursorStep') cursorStep: number = 18
   @StorageLink('isLandscape') @Watch('change') isLandscape: boolean = false
   @StorageLink('isRkDevice') isRkDevice: boolean = false;
@@ -100,6 +101,7 @@ struct Index {
         this.syncSystemDarkMode()
       }, 1200)
     }
+    this.updatePanelLayout()
     this.initRawDict()
   }
 
@@ -119,6 +121,21 @@ struct Index {
 
   change() {
     AppStorage.set<KeyStyle>('inputStyle', StyleConfiguration.getInputStyle(this.isLandscape, this.isRkDevice, deviceType))
+  }
+
+  onMoreTextChanged(): void {
+    if (this.isMoreText) {
+      AppStorage.setOrCreate('isKeySet', false)
+      AppStorage.setOrCreate('isEditMode', false)
+    }
+    this.updatePanelLayout()
+  }
+
+  onPinyinChanged(): void {
+    if (this.pinyin.length === 0 && this.isMoreText) {
+      AppStorage.setOrCreate('isMoreText', false)
+    }
+    this.updatePanelLayout()
   }
 
   private initRawDict() {
@@ -144,18 +161,28 @@ struct Index {
   }
 
   private bodyHeight(): number {
-    return 4 * (this.isWide ? 56 : 50)
+    return 4 * (this.isWide ? 58 : 54)
+  }
+
+  private panelContentVp(): number {
+    if (this.isKeySet || this.isEditMode || this.menuType === 4) {
+      return 286
+    }
+    const toolbar = this.pinyin.length <= 0 ? 24 : 36
+    const second = this.menuType === 3 ? (this.pinyin.length > 0 && !this.isMoreText ? 30 : 0) : 36
+    return toolbar + second + this.bodyHeight() + 4
   }
 
   private contentHeight(): number {
-    const toolbar = 36
-    let second = 0
-    if (this.menuType === 3) {
-      second = this.pinyin.length > 0 ? 30 : 0
-    } else {
-      second = 36
-    }
-    return toolbar + second + this.bodyHeight() + 4
+    return this.panelContentVp()
+  }
+
+  private updatePanelLayout(): void {
+    keyboardController.setPanelContentHeight(this.panelContentVp(), this.isMoreText ? 120 : 0)
+  }
+
+  onPanelFlagsChanged(): void {
+    this.updatePanelLayout()
   }
 
   build() {
@@ -163,7 +190,7 @@ struct Index {
       Row() {
       }
       .width('100%')
-      .height((this.isKeySet || this.isEditMode || this.isMoreText) ? 0 : Math.max(0, (this.isWide ? 296 : 272) - this.contentHeight()))
+      .height((this.isKeySet || this.isEditMode) ? 0 : Math.max(0, (this.isWide ? 296 : 272) - this.contentHeight()))
       .onClick(() => {
         InputHandler.getInstance().hideKeyboardSelf()
       })
@@ -178,12 +205,12 @@ struct Index {
             EmojiMenu({ menuType: $menuType, inputStyle: $inputStyle })
           } else {
             PinYinView({ inputStyle: $inputStyle, menuType: $menuType })
-            if(this.menuType === 3) {
+            if(this.menuType === 3 && !this.isMoreText) {
               SelectText({ inputStyle: $inputStyle, compact: this.isWide })
-            } else {
+            } else if (this.menuType !== 3) {
               DownMenu({ inputStyle: $inputStyle })
             }
-            if (!this.isMoreText || this.pinyin.length <= 0) {
+            if (!this.isKeySet && !this.isEditMode) {
               Column() {
                 if (this.isNineKey && this.menuType === 3) {
                   NineKeyMenu({ menuType: $menuType, inputStyle: $inputStyle })
@@ -206,18 +233,27 @@ struct Index {
           }
         }
         .width(this.isWide ? ((this.isNineKey && this.menuType === 3) ? 520 : 640) : this.rootWidth)
-        .height((this.isKeySet || this.isEditMode || this.isMoreText) ? '100%' : this.contentHeight())
+        .height((this.isKeySet || this.isEditMode) ? '100%' : this.contentHeight())
         .alignItems(HorizontalAlign.Start)
         .padding({ left: 8, right: 8 })
       }
       .width('100%')
-      .height((this.isKeySet || this.isEditMode || this.isMoreText) ? '100%' : (this.isWide ? 296 : 272))
+      .height((this.isKeySet || this.isEditMode) ? '100%' : (this.isWide ? 296 : 272))
       .alignItems(HorizontalAlign.Center)
       .backgroundColor(FcitxTheme.panelBg(this.themeMode))
       .justifyContent(FlexAlign.End)
+
+      if (this.isMoreText) {
+        CandidateCard({ inputStyle: $inputStyle })
+          .width('100%')
+          .height(120)
+          .position({ x: 0, y: 0 })
+      }
     }
     .width('100%')
     .height('100%')
+    .borderRadius({ topLeft: 16, topRight: 16 })
+    .clip(true)
     .onAreaChange((oldValue: Area, newValue: Area) => {
       const w = parseFloat(`${newValue.width}`)
       if (!isNaN(w)) {

@@ -106,7 +106,7 @@
     },
     {
       "name": "portrait_basic_button_height",
-      "value": "48vp"
+      "value": "52vp"
     },
     {
       "name": "portrait_nine_button_width",
@@ -114,7 +114,7 @@
     },
     {
       "name": "portrait_nine_button_height",
-      "value": "36vp"
+      "value": "40vp"
     },
     {
       "name": "portrait_feature_picSize",
@@ -122,7 +122,7 @@
     },
     {
       "name": "portrait_switch_button_width",
-      "value": "48vp"
+      "value": "52vp"
     },
     {
       "name": "portrait_return_picSize",
@@ -134,7 +134,7 @@
     },
     {
       "name": "portrait_return_button_widthType_2",
-      "value": "56vp"
+      "value": "60vp"
     },
     {
       "name": "portrait_space_button_width_1",
@@ -142,11 +142,11 @@
     },
     {
       "name": "portrait_space_button_width_2",
-      "value": "120vp"
+      "value": "132vp"
     },
     {
       "name": "portrait_padding_top",
-      "value": "2vp"
+      "value": "3vp"
     },
     {
       "name": "portrait_padding_left_right",
@@ -174,7 +174,7 @@
     },
     {
       "name": "portrait_en_fontSize",
-      "value": "20fp"
+      "value": "23fp"
     },
     {
       "name": "portrait_switch_number_fontSize",
@@ -190,7 +190,7 @@
     },
     {
       "name": "portrait_body_height",
-      "value": "200vp"
+      "value": "216vp"
     },
     {
       "name": "portrait_keyboard_height",

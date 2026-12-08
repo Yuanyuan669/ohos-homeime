@@ -7,13 +7,27 @@ import inputMethodEngine from '@ohos.inputMethodEngine'
 @Component
 export struct SpaceItem {
   @Link inputStyle: KeyStyle
+  @Prop spaceWidth: number = 0
   private spaceWith?: Resource = undefined
   @StorageLink("isChinese") isChinese: boolean = true
   @StorageLink("themeMode") themeMode: string = 'light'
   @StorageLink("cursorStep") cursorStep: number = 18
+  @StorageLink("cursorSliding") cursorSliding: boolean = false
   private startX: number = 0
   private lastX: number = 0
   private moved: boolean = false
+  private slideTimerId: number = -1
+
+  private showSlidingHint(): void {
+    AppStorage.setOrCreate('cursorSliding', true)
+    if (this.slideTimerId >= 0) {
+      clearTimeout(this.slideTimerId)
+    }
+    this.slideTimerId = setTimeout(() => {
+      AppStorage.setOrCreate('cursorSliding', false)
+      this.slideTimerId = -1
+    }, 700)
+  }
 
   private onSpaceTouch(event: TouchEvent): void {
     if (event.touches.length === 0) {
@@ -33,6 +47,7 @@ export struct SpaceItem {
         InputHandler.getInstance().moveCursor(dx > 0 ?
           inputMethodEngine.Direction.CURSOR_RIGHT : inputMethodEngine.Direction.CURSOR_LEFT)
         this.lastX = x
+        this.showSlidingHint()
       }
     }
   }
@@ -52,7 +67,7 @@ export struct SpaceItem {
         .fontColor(FcitxTheme.textPrimary(this.themeMode))
     }
     .backgroundColor(FcitxTheme.letterKeyBg(this.themeMode))
-    .width(this.spaceWith == null ? this.inputStyle.spaceButtonWidth_2 : this.spaceWith)
+    .width(this.spaceWidth > 0 ? this.spaceWidth : (this.spaceWith == null ? this.inputStyle.spaceButtonWidth_2 : this.spaceWith))
     .borderRadius(10)
     .height('100%')
         .margin({ left: 3, right: 3, top: 1, bottom: 1 })

@@ -12,30 +12,6 @@ export struct SelectText {
   @StorageLink("isKeySet") isKeySet: boolean = false
   @StorageLink("themeMode") themeMode: string = 'light'
   @State isChinese: boolean = AppStorage.get<boolean>("isChinese") ?? false
-  private scroller: Scroller = new Scroller();
-  @State private candidateDeleteTimerId: number = -1
-  @State private candidateDeleteDelayId: number = -1
-
-  private startCandidateContinuousDelete(): void {
-    if (this.candidateDeleteTimerId >= 0) {
-      return
-    }
-    this.candidateDeleteTimerId = setInterval(() => {
-      InputHandler.getInstance().deleteForward(1, this.pinyin.length > 0)
-    }, 80)
-  }
-
-  private stopCandidateContinuousDelete(): void {
-    if (this.candidateDeleteDelayId >= 0) {
-      clearTimeout(this.candidateDeleteDelayId)
-      this.candidateDeleteDelayId = -1
-    }
-    if (this.candidateDeleteTimerId >= 0) {
-      clearInterval(this.candidateDeleteTimerId)
-      this.candidateDeleteTimerId = -1
-    }
-  }
-
   build() {
     Column() {
       if (this.pinyin.length <= 0) {
@@ -70,37 +46,6 @@ export struct SelectText {
         Flex({
           direction: FlexDirection.Row,
         }) {
-          if (this.isMoreText) {
-            Grid(this.scroller) {
-              LazyForEach(InputHandler.getInstance().getDataSource(), (item: string, index: number) => {
-                GridItem() {
-                  Column() {
-                    Text(item)
-                      .fontSize(this.compact ? 17 : 19)
-                      .fontColor(FcitxTheme.textPrimary(this.themeMode))
-                      .fontWeight(FontWeight.Regular)
-                      .height('100%')
-                      .width('100%')
-                      .textAlign(TextAlign.Center)
-                  }
-                  .onClick(() => {
-                    AppStorage.setOrCreate('isMoreText', false);
-                    InputHandler.getInstance().insertText(item, this.isChinese, true, index);
-                  })
-                  .height(this.inputStyle.chineseCandidateHeight)
-                  .borderColor(FcitxTheme.subtleDivider(this.themeMode))
-                  .borderWidth(0.2)
-                }
-              }, (item: string) => item)
-            }
-            .columnsTemplate('1fr 1fr 1fr 1fr 1fr')
-            .scrollBar(BarState.Off)
-            .onScrollIndex((_) => {
-
-            })
-            .width('90%')
-          }
-          else {
             Grid() {
               LazyForEach(InputHandler.getInstance().getDataSource(), (item: string, index: number) => {
                 GridItem() {
@@ -108,7 +53,7 @@ export struct SelectText {
                     Text(item)
                       .fontSize(this.compact ? 17 : 19)
                       .fontColor(FcitxTheme.textPrimary(this.themeMode))
-                      .fontWeight(FontWeight.Regular)
+                      .fontWeight(index === 0 ? FontWeight.Medium : FontWeight.Regular)
                       .textAlign(TextAlign.Center)
                   }
                   .onClick(() => {
@@ -124,6 +69,8 @@ export struct SelectText {
                     InputHandler.getInstance().insertText(item, this.isChinese, true, indexTmp);
                   })
                   .padding({ left: 10, right: 10 })
+                  .backgroundColor(index === 0 ? FcitxTheme.functionKeyBg(this.themeMode) : Color.Transparent)
+                  .borderRadius(6)
                 }
               }, (item: string) => item)
             }
@@ -136,84 +83,28 @@ export struct SelectText {
 
             })
             .width('90%')
-          }
 
           Flex({
             direction: FlexDirection.Column,
             alignItems: ItemAlign.Center,
             justifyContent: FlexAlign.SpaceAround
           }) {
-
-            if (this.isMoreText) {
-              Stack() {
-                Text("返回")
-                  .fontSize(this.compact ? 17 : 19)
-                  .fontColor(FcitxTheme.textPrimary(this.themeMode))
-                  .fontWeight(FontWeight.Regular)
-                  .textAlign(TextAlign.Center)
-              }.onClick(() => {
-                AppStorage.setOrCreate('isMoreText', false)
-              })
-
-              Stack() {
-                Image($rawfile('arrow_up.svg'))
-                  .width(18)
-                  .height(18)
-                  .fillColor(FcitxTheme.textPrimary(this.themeMode))
-              }
-              .onClick(() => {
-                this.scroller.scrollPage({ next: false })
-              })
-
-              Stack() {
-                Image($rawfile('arrow_down.svg'))
-                  .width(18)
-                  .height(18)
-                  .fillColor(FcitxTheme.textPrimary(this.themeMode))
-              }
-              .onClick(() => {
-                this.scroller.scrollPage({ next: true })
-              })
-
-              Stack() {
-                Image($rawfile('delete.svg'))
-                  .width(18)
-                  .height(18)
-                  .fillColor(FcitxTheme.textPrimary(this.themeMode))
-              }
-              .onClick(() => {
-                InputHandler.getInstance().deleteForward(1, this.pinyin.length > 0);
-              })
-              .onTouch((event: TouchEvent) => {
-                if (event.type === TouchType.Down) {
-                  this.stopCandidateContinuousDelete()
-                  this.candidateDeleteDelayId = setTimeout(() => {
-                    this.startCandidateContinuousDelete()
-                    this.candidateDeleteDelayId = -1
-                  }, 280)
-                } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
-                  this.stopCandidateContinuousDelete()
-                }
-              })
-            } else {
-              Stack() {
-                Image($r("app.media.next"))
-                  .width(18)
-                  .height(18)
-                  .fillColor(FcitxTheme.textPrimary(this.themeMode))
-              }.onClick(() => {
-                AppStorage.setOrCreate('isMoreText', true)
-              })
-            }
-
+            Stack() {
+              Image($r("app.media.next"))
+                .width(18)
+                .height(18)
+                .fillColor(FcitxTheme.textPrimary(this.themeMode))
+            }.onClick(() => {
+              AppStorage.setOrCreate('isMoreText', !this.isMoreText)
+            })
           }
-          .width(this.isMoreText ? '20%' : (this.compact ? 32 : 44))
+          .width(this.compact ? 32 : 44)
           .backgroundColor(FcitxTheme.toolbarBg(this.themeMode))
         }
         .width('100%')
       }
     }
-    .height(this.pinyin.length <= 0 ? 0 : (this.isMoreText ? 360 : 30))
+    .height(this.pinyin.length <= 0 ? 0 : 30)
     .clip(true)
     .width('100%')
     .backgroundColor(FcitxTheme.toolbarBg(this.themeMode))

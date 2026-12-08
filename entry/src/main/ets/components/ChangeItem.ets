@@ -38,7 +38,7 @@ export struct ChangeItem {
     .borderRadius(10)
     .height('100%')
     .width(this.inputStyle.switchButtonWidth)
-    .margin({ left: 3, right: 3, top: 1, bottom: 1 })
+    .margin({ left: 1, right: 1, top: 1, bottom: 1 })
     .shadow({ radius: 1, color: FcitxTheme.shadowColor(this.themeMode), offsetY: 1 })
     .stateStyles({
       normal: this.normalStyles, pressed: this.pressedStyles

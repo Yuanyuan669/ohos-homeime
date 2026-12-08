@@ -2,6 +2,7 @@ import { KeyStyle } from '../common/StyleConfiguration'
 import { InputHandler } from '../model/KeyboardController'
 import { FcitxTheme } from '../common/FcitxTheme'
 import { keyItemGray } from './KeyItemGray'
+import { adaptPunctuationForLanguage } from '../common/PunctuationAdapter'
 import { ChangeItem } from './ChangeItem'
 import { SpaceItem } from './SpaceItem'
 import { DeleteItem } from './DeleteItem'
@@ -146,6 +147,24 @@ export struct NineKeyMenu {
     })
   }
 
+  @Builder
+  private punctKey(punct: string) {
+    Flex({ direction: FlexDirection.Column, alignItems: ItemAlign.Center, justifyContent: FlexAlign.Center }) {
+      Text(adaptPunctuationForLanguage(punct, this.isChinese))
+        .fontSize(20)
+        .fontColor(FcitxTheme.textPrimary(this.themeMode))
+    }
+    .backgroundColor(FcitxTheme.letterKeyBg(this.themeMode))
+    .borderRadius(10)
+    .width(36)
+    .height('100%')
+    .margin({ left: 1, right: 1, top: 1, bottom: 1 })
+    .shadow({ radius: 1, color: FcitxTheme.shadowColor(this.themeMode), offsetY: 1 })
+    .onClick(() => {
+      InputHandler.getInstance().insertText(adaptPunctuationForLanguage(punct, this.isChinese))
+    })
+  }
+
   build() {
     Flex({ direction: FlexDirection.Column, alignItems: ItemAlign.Center }) {
       Row({ space: 6 }) {
@@ -178,7 +197,9 @@ export struct NineKeyMenu {
       Row({ space: 2 }) {
         keyItemGray({ keyValue: '?123', menuType: $menuType, inputStyle: $inputStyle })
         ChangeItem({ keyValue: 'ABC', menuType: $menuType, inputStyle: $inputStyle })
-        SpaceItem({ inputStyle: $inputStyle })
+        this.punctKey('，')
+        SpaceItem({ inputStyle: $inputStyle, spaceWidth: 90 })
+        this.punctKey('。')
         DeleteItem({ inputStyle: $inputStyle })
         ReturnItem({ inputStyle: $inputStyle })
       }
